@@ -204,6 +204,14 @@ def head_key(h):
     return re.sub(r"max\(.*?\)|\(.*?\)", "", h).strip()   # 「稜線風max(5-16時)」の括弧を落とす
 
 
+def drop_winter_mark(date):
+    """Web の日付セルにだけ付く「冬」印(冬山・残雪期の基準で判定した日)を落とす。
+    CLI は同じことを表の下の「判定モード」の行で示すので、値の食い違いではない。
+    落とさないと、冬に --record で取り直した fixture が正常なのに全行落ちる。
+    ★ 落とすのは曜日の直後の1つだけ。印の有無は golden 比較の側が見る(夏の fixture では「付かない」側だけ)。"""
+    return re.sub(r"^(\d+/\d+[月火水木金土日])冬", r"\1", date)
+
+
 def compare_tables(web, cli):
     wh, wr = web
     ch, cr = cli
@@ -216,11 +224,13 @@ def compare_tables(web, cli):
     if len(wr) != len(cr):
         fails.append(f"行数が違います: Web {len(wr)} 行 / CLI {len(cr)} 行")
     for w, c in zip(wr, cr):
-        d = norm(w[wi["日付"]]) if "日付" in wi and wi["日付"] < len(w) else "?"
+        d = drop_winter_mark(norm(w[wi["日付"]])) if "日付" in wi and wi["日付"] < len(w) else "?"
         for k in cols:
             if wi[k] >= len(w) or ci[k] >= len(c):
                 continue
             a, b = norm(w[wi[k]]), norm(c[ci[k]])
+            if k == "日付":
+                a = drop_winter_mark(a)
             if a != b:
                 fails.append(f"{d} の{k}: Web={a!r} / CLI={b!r}")
     return fails, cols
