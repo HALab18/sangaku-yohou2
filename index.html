@@ -96,6 +96,21 @@ main:focus-visible,#out:focus-visible{outline:2px solid var(--link);outline-offs
 .hero-bg{position:absolute;inset:0;width:100%;height:100%}
 .hero::after{content:"";position:absolute;inset:0;background:
   linear-gradient(180deg,rgba(13,20,38,.5) 0%,rgba(13,20,38,.22) 42%,rgba(13,20,38,.68) 100%)}
+/* 冬だけの雪 (中身は末尾のスクリプトが入れる)。z-index は .hero-inner と同じ1で、DOM が先なので
+   「暗幕(::after)の手前・文字とボタンの後ろ」になる。1粒 = 高さ100%の透明な帯の上端の点。
+   帯ごと 100% ずらすと、画面の高さを測らずに上端から下端まで落とせる */
+.snow{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.snow i{position:absolute;top:0;left:var(--x);width:var(--s);height:100%;opacity:var(--o);
+  animation:snowfall var(--t) linear var(--d) infinite}
+.snow i:empty::before{content:"";display:block;width:var(--s);height:var(--s);border-radius:50%;background:var(--on-night)}
+/* 結晶(svg)は落ちながらゆっくり回る。中身が空の i は上の丸い粒になる */
+.snow svg{display:block;width:var(--s);height:var(--s);color:var(--on-night);overflow:visible;
+  animation:snowspin var(--r) linear infinite}
+.snow .near svg{filter:blur(1.6px)}
+@keyframes snowfall{from{transform:translate(0,calc(-1.3*var(--s)))}to{transform:translate(var(--dx),100%)}}
+@keyframes snowspin{from{transform:rotate(var(--a))}to{transform:rotate(calc(var(--a) + var(--turn)))}}
+.snow.off i,.snow.off svg{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.snow{display:none}}
 .hero-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;
   width:100%;max-width:640px;padding:max(10svh,56px) 0 max(4.5svh,28px)}
 .logomark{width:74px;height:auto;margin-bottom:12px;filter:drop-shadow(0 2px 10px rgba(0,0,0,.4))}
@@ -635,6 +650,7 @@ footer a{color:var(--link);display:inline-block;padding:6px 10px}
     <path d="M0 840 L142 732 L262 806 L402 718 L522 795 L642 738 L750 800 L750 1000 L0 1000 Z" fill="#394a71"/>
     <path d="M0 935 L178 845 L342 908 L522 832 L682 902 L750 872 L750 1000 L0 1000 Z" fill="#1e2d4a"/>
   </svg>
+  <div class="snow" id="snow" aria-hidden="true"></div>
   <div class="hero-inner">
     <svg class="logomark" viewBox="0 0 76 52" aria-hidden="true">
       <path d="M4 48 L28 8 L40 27 L50 14 L72 48 Z" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>
@@ -752,7 +768,7 @@ footer a{color:var(--link);display:inline-block;padding:6px 10px}
 <footer>
 <div class="pw-theme" id="themeui"></div>
 
-<p>PeakWeather Ver.2.54β ・ <a href="docs/history.html">改訂履歴</a></p>
+<p>PeakWeather Ver.2.55β ・ <a href="docs/history.html">改訂履歴</a></p>
 <p>© 2026 HALab18</p>
 </footer>
 
@@ -2825,6 +2841,48 @@ document.querySelector(".hero-cta").addEventListener("click",e=>{
 // 登録の成否は表示に一切影響しないので、失敗は握って何も出さない。
 if("serviceWorker" in navigator&&location.protocol!=="file:")
   addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+
+// ---- 冬だけトップに雪を降らせる (飾り。予報や実際の天気とは連動しない) ----
+// 期間は 12〜2月(端末の日付)。判定の「冬山・残雪期」(11〜5月)とは別物で、揃えなくてよい。
+// 見た目は CSS の .snow。ここは粒を並べるのと、トップが画面の外に出たら止めるのだけ。
+const snowSeason=d=>[12,1,2].includes(d.getMonth()+1);
+{
+  const box=document.getElementById("snow"),rnd=(a,b)=>a+Math.random()*(b-a);
+  if(snowSeason(new Date())){
+    // 結晶の形。中心(0,0)から上へ伸びる枝1本ぶんの線で、60度ずつ6回まわすと1つの結晶になる
+    const ARMS=[
+      "M0 0V-11M0-6.5L-3-9.5M0-6.5L3-9.5",                                // 星形(枝先が1段)
+      "M0 0V-11M0-3.5L-3-6.5M0-3.5L3-6.5M0-7L-2.4-9.4M0-7L2.4-9.4",       // 樹枝状(枝が2段)
+      "M0 0V-11M0-6L5.2-3",                                               // 角板から枝が出た形
+      "M0 0V-10M0-10L8.66-5M0-5L4.33-2.5",                                // 六角の板(二重)
+      "M0 0V-5.5L-2-8.2L0-11L2-8.2L0-5.5",                                // 枝先がひし形
+      "M0-3.5V-11M0-3.5L3.03-1.75M-2.2-8H2.2"                             // 中心が六角・枝に横棒
+    ].map(p=>`<svg viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">`
+      +[0,60,120,180,240,300].map(a=>`<path d="${p}" transform="rotate(${a})"/>`).join("")+`</svg>`);
+    // 遠近感は3層で出す。近いほど 大きく・速く・横にも流れる。この3つの向きを揃えないと奥行きに見えない。
+    // 奥の層から順に入れる(後に入れたものが手前に重なる)。値は [最小,最大]
+    const LAYERS=[
+      {n:24,s:[1.5,3],  o:[.3,.55], t:[24,36],dx:[-8,18]},              // 奥: 丸い粒
+      {n:12,s:[10,17],  o:[.45,.75],t:[14,20],dx:[-15,45],arm:1},       // 中: 結晶
+      {n:4, s:[27,40],  o:[.3,.45], t:[8,11], dx:[-30,90],arm:1,near:1} // 手前: ピントの外れた大きな結晶
+    ];
+    let k=0;   // 結晶の形は順に割り当てる(乱数だと出ない形ができる)。位置・大きさ・速さ・向きは乱数
+    for(const L of LAYERS)for(let j=0;j<L.n;j++){
+      const f=document.createElement("i"),t=rnd(...L.t);
+      // 遅延を負にして、開いた瞬間から画面全体に散っているようにする
+      for(const [p,v] of [["--x",rnd(-4,100)+"%"],["--s",rnd(...L.s).toFixed(1)+"px"],["--o",rnd(...L.o).toFixed(2)],
+        ["--t",t.toFixed(1)+"s"],["--d",(-rnd(0,t)).toFixed(1)+"s"],["--dx",rnd(...L.dx).toFixed(0)+"px"],
+        ["--a",rnd(0,60).toFixed(0)+"deg"],["--turn",(Math.random()<.5?-360:360)+"deg"],["--r",rnd(18,40).toFixed(0)+"s"]])
+        f.style.setProperty(p,v);
+      if(L.arm)f.innerHTML=ARMS[k++%ARMS.length];
+      if(L.near)f.className="near";
+      box.appendChild(f);
+    }
+    // 予報を見ているあいだ電池を使わない
+    if("IntersectionObserver" in window)
+      new IntersectionObserver(es=>box.classList.toggle("off",!es[es.length-1].isIntersecting)).observe(box);
+  }
+}
 </script>
 </main></body>
 </html>
