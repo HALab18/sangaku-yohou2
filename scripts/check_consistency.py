@@ -18,6 +18,7 @@
 
 依存は標準ライブラリのみ。
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -34,10 +35,10 @@ def read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-def grab(rel, pattern, label):
+def grab(rel, pattern, label, flags=0):
     """1箇所だけ出てくるはずの値を取り出す。取れなければ食い違い扱いにする
     (コードが動いて検査が空振りしているのを「問題なし」と数えないため)。"""
-    m = re.search(pattern, read(rel))
+    m = re.search(pattern, read(rel), flags)
     if not m:
         return None, "{} から {} を読み取れません (コードが動いた可能性があります)".format(rel, label)
     return m.group(1), None
@@ -226,6 +227,24 @@ def check_feels_like_impl():
     return []
 
 
+def check_regions():
+    """地方の分け方。山名欄の候補(index.html の SUG_REGIONS)と対応山リスト
+    (gen_mountain_list.py の REGIONS)がずれると、同じ山が画面によって別の地方に出る。"""
+    raw, err = grab("index.html", r"const SUG_REGIONS=(\[\n.*?\n\]);", "SUG_REGIONS", re.S)
+    if err:
+        return [err]
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from gen_mountain_list import REGIONS
+    try:
+        web = [(n, ps) for n, ps in json.loads(raw)]
+    except ValueError as e:
+        return ["index.html の SUG_REGIONS を JSON として読めません: {}".format(e)]
+    if web == [(n, list(ps)) for n, ps in REGIONS]:
+        return []
+    return ["index.html の SUG_REGIONS が gen_mountain_list.py の REGIONS と違います"
+            " (候補欄と対応山リストで、山の地方か並び順が食い違います)"]
+
+
 def main():
     checks = []
 
@@ -238,6 +257,7 @@ def main():
     checks.append(("しきい値の説明", check_thresholds_in_docs()))
     checks.append(("古い記述の残り", check_stale_wording()))
     checks.append(("体感温度の実装", check_feels_like_impl()))
+    checks.append(("地方の分け方 (候補欄と対応山リスト)", check_regions()))
 
     print("定数同期とドキュメントの整合性チェック")
     ng = False

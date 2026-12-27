@@ -250,6 +250,10 @@ button:disabled{background:var(--btn-off);cursor:wait}
    打ち消す(見た目は従来どおり .rchead 側の指定で作る) */
 #sugg .rcheadrow{display:block;padding:0}
 #sugg .rcheadrow:hover{background:none}
+/* 地域の見出し (未入力時に全件を並べるとき)。いま何地方を見ているかがスクロール中も分かるよう
+   上端に貼り付ける。scroll-padding は、↑キーで戻ったとき行が見出しの下に隠れないため */
+#sugg .rcheadrow.rg{position:sticky;top:0;z-index:1}
+#sugg.byrg{scroll-padding-top:28px}
 /* 最近見た山 (未入力時だけ先頭に出す履歴。見出しは data-n を持たないので選択されない) */
 #sugg .rchead{display:block;padding:6px 12px 4px;font-size:11.5px;color:var(--muted);
   font-weight:700;letter-spacing:.04em;background:var(--bg);cursor:default}
@@ -748,7 +752,7 @@ footer a{color:var(--link);display:inline-block;padding:6px 10px}
 <footer>
 <div class="pw-theme" id="themeui"></div>
 
-<p>PeakWeather Ver.2.53β ・ <a href="docs/history.html">改訂履歴</a></p>
+<p>PeakWeather Ver.2.54β ・ <a href="docs/history.html">改訂履歴</a></p>
 <p>© 2026 HALab18</p>
 </footer>
 
@@ -2529,6 +2533,32 @@ function recentRemove(name){
   recentSave(recentLoad().filter(x=>x.n!==name));
 }
 
+// ---- 山名候補の地域分け (未入力時に全件を並べるときだけ使う) ----
+// 地方の分け方・並びは docs/mountains.html(対応山リスト)と同じ。元は scripts/gen_mountain_list.py の
+// REGIONS で、一致は scripts/check_consistency.py が見る(片方だけ変えないこと)。
+const SUG_REGIONS=[
+  ["北海道",["北海道"]],
+  ["東北",["青森県","岩手県","宮城県","秋田県","山形県","福島県"]],
+  ["関東",["茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県"]],
+  ["甲信越",["山梨県","長野県","新潟県"]],
+  ["北陸",["富山県","石川県","福井県"]],
+  ["東海",["岐阜県","静岡県","愛知県","三重県"]],
+  ["近畿",["滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県"]],
+  ["中国・四国",["鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県"]],
+  ["九州・沖縄",["福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"]]
+];
+// 山の配列 → [[地方名, 山の配列], …]。県境の山は先頭の県の地方に1回だけ入れ、
+// 地方の中は読みの五十音順(どちらも対応山リストと同じ)。
+// ★ どの地方にも当たらない県の山は落とさず「その他」に出す。黙って消すと、対応しているのに
+//   候補に出ない山ができる(2.53β で直したのと同じ壊れ方)。
+function sugByRegion(list){
+  const reg=new Map(SUG_REGIONS.flatMap(([r,ps])=>ps.map(p=>[p,r])));
+  const g=new Map([...SUG_REGIONS.map(([r])=>[r,[]]),["その他",[]]]);
+  list.forEach(m=>g.get(reg.get(m[2].split("・")[0])||"その他").push(m));
+  g.forEach(a=>a.sort((x,y)=>x[1]<y[1]?-1:x[1]>y[1]?1:0));
+  return [...g].filter(([,a])=>a.length);
+}
+
 // 山名サジェスト (datalistはスマホの多くのブラウザで候補が出ないため独自実装)
 {
   const inp=document.getElementById("mname"),sugg=document.getElementById("sugg"),
@@ -2585,9 +2615,17 @@ function recentRemove(name){
       +`<span role="gridcell" aria-colindex="4" style="display:contents">`
       +`<button type="button" class="rcx" data-x="${esc(r.n)}" `
       +`aria-label="${esc(r.n)}を履歴から削除">×</button></span></div>`}).join(""):"";
-    sugg.innerHTML=plHead+head+list.map(m=>
+    const mrow=m=>
       `<div data-n="${esc(m[0])}" role="row" tabindex="-1"><span role="gridcell" aria-colindex="1">${esc(m[0])}</span>`
-      +`<small role="gridcell" aria-colindex="2">${esc(m[2])} ${m[5]}m</small></div>`).join("");
+      +`<small role="gridcell" aria-colindex="2">${esc(m[2])} ${m[5]}m</small></div>`;
+    // 地域の見出しは全件を並べる未入力時だけ。入力中は件数が絞られていて見出しが邪魔になるうえ、
+    // DB の並び(百名山が先)のままの方が、よく調べられる山が上に来る
+    const byRegion=!inp.value.trim();
+    sugg.classList.toggle("byrg",byRegion);
+    sugg.innerHTML=plHead+head+(byRegion
+      ?sugByRegion(list).map(([r,a])=>`<div class="rcheadrow rg" role="row">`
+        +`<span role="gridcell" aria-colindex="1" class="rchead">${esc(r)}</span></div>`+a.map(mrow).join("")).join("")
+      :list.map(mrow).join(""));
     // ローミング tabindex: Tab で入れるのは先頭行だけ。以前は全行 tabindex="0" で、
     // 候補の件数ぶん Tab を押さないと候補欄を抜けられなかった(いまは未入力時に全件が並ぶ)
     const first=sugg.querySelector("div[data-n]");
@@ -2599,7 +2637,7 @@ function recentRemove(name){
     if(escaped)return;   // Esc で閉じたまま。次の入力(input)で escaped が解ける
     const q=inp.value.trim();
     // 入力中は従来どおり全一致のみ。未入力時だけ履歴を先頭に固定し、
-    // その下に内蔵DBの全件を並べる。履歴と同名は全件側から除いて重複を避ける。
+    // その下に内蔵DBの全件を地域別に並べる(sugByRegion)。履歴と同名は全件側から除いて重複を避ける。
     // ★ 件数で切らないこと。以前は先頭50件で切っており、DBの並び(百名山の北→南)のせいで
     //   北海道〜北アルプスの途中で終わっていた ── スクロールしても西日本の山が1つも出ず、
     //   「対応していない」ように見えた(西日本の最初の山は63番目)
