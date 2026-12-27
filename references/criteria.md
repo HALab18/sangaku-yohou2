@@ -362,6 +362,7 @@ CLI(`lightning_risk`)とWeb(`lightningRisk`)で同一ロジック（`logic_cases
 - hourly `snow_depth`（積雪深, m→cm表示）と daily `snowfall_sum`（新雪, cm）を使用
 - 表示形式「85cm(+12)」= 積雪深max 85cm・新雪12cm。3時間詳細はブロック内の値
 - 取得期間内に積雪・降雪が一度も無い場合は積雪列そのものを省略する（夏山の表を簡潔に保つ）
+- 積雪深は `/v1/forecast` からの補完、新雪は気象庁モデル。別モデルなので足し算は合わないことがある
 - A/B/C判定には組み込まない（降雪は降水量として間接的に反映される）
 
 ## 横断検索の「日和スコア」（docs/find.html 専用の簡易指標）
