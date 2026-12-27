@@ -100,7 +100,7 @@ main:focus-visible,#out:focus-visible{outline:2px solid var(--link);outline-offs
    「暗幕(::after)の手前・文字とボタンの後ろ」になる。1粒 = 高さ100%の透明な帯の上端の点。
    帯ごと 100% ずらすと、画面の高さを測らずに上端から下端まで落とせる */
 .snow{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
-.snow i{position:absolute;top:0;left:var(--x);width:var(--s);height:100%;opacity:var(--o);
+.snow i{position:absolute;top:0;left:calc(var(--x) - var(--s)/2);width:var(--s);height:100%;opacity:var(--o);
   animation:snowfall var(--t) linear var(--d) infinite}
 .snow i:empty::before{content:"";display:block;width:var(--s);height:var(--s);border-radius:50%;background:var(--on-night)}
 /* 結晶(svg)は落ちながらゆっくり回る。中身が空の i は上の丸い粒になる */
@@ -768,7 +768,7 @@ footer a{color:var(--link);display:inline-block;padding:6px 10px}
 <footer>
 <div class="pw-theme" id="themeui"></div>
 
-<p>PeakWeather Ver.2.55β ・ <a href="docs/history.html">改訂履歴</a></p>
+<p>PeakWeather Ver.2.56β ・ <a href="docs/history.html">改訂履歴</a></p>
 <p>© 2026 HALab18</p>
 </footer>
 
@@ -2862,21 +2862,30 @@ const snowSeason=d=>[12,1,2].includes(d.getMonth()+1);
     // 遠近感は3層で出す。近いほど 大きく・速く・横にも流れる。この3つの向きを揃えないと奥行きに見えない。
     // 奥の層から順に入れる(後に入れたものが手前に重なる)。値は [最小,最大]
     const LAYERS=[
-      {n:24,s:[1.5,3],  o:[.3,.55], t:[24,36],dx:[-8,18]},              // 奥: 丸い粒
-      {n:12,s:[10,17],  o:[.45,.75],t:[14,20],dx:[-15,45],arm:1},       // 中: 結晶
-      {n:4, s:[27,40],  o:[.3,.45], t:[8,11], dx:[-30,90],arm:1,near:1} // 手前: ピントの外れた大きな結晶
+      {n:24,s:[1.5,3],  o:[.3,.55], t:[24,36],dx:[-12,12]},             // 奥: 丸い粒
+      {n:12,s:[10,17],  o:[.45,.75],t:[14,20],dx:[-25,25],arm:1},       // 中: 結晶
+      {n:4, s:[27,40],  o:[.3,.45], t:[8,11], dx:[-40,40],arm:1,near:1} // 手前: ピントの外れた大きな結晶
     ];
-    let k=0;   // 結晶の形は順に割り当てる(乱数だと出ない形ができる)。位置・大きさ・速さ・向きは乱数
-    for(const L of LAYERS)for(let j=0;j<L.n;j++){
+    let k=0;   // 結晶の形は順に割り当てる(乱数だと出ない形ができる)。大きさ・速さ・向きは乱数
+    for(const L of LAYERS){
+     // 横位置は乱数にしない。手前は4個しかないので、乱数だと片側に固まる日が普通に出る。
+     // 黄金比ずつ進めると、どこから何個取っても幅全体に散る。1個落ちきるたびに次の位置へ移す
+     // (移さないと、同じ結晶がずっと同じ列を降り続けて偏って見える)
+     let u=Math.random();
+     const nextX=()=>((u=(u+.618034)%1)*100).toFixed(1)+"%";
+     for(let j=0;j<L.n;j++){
       const f=document.createElement("i"),t=rnd(...L.t);
-      // 遅延を負にして、開いた瞬間から画面全体に散っているようにする
-      for(const [p,v] of [["--x",rnd(-4,100)+"%"],["--s",rnd(...L.s).toFixed(1)+"px"],["--o",rnd(...L.o).toFixed(2)],
-        ["--t",t.toFixed(1)+"s"],["--d",(-rnd(0,t)).toFixed(1)+"s"],["--dx",rnd(...L.dx).toFixed(0)+"px"],
+      // 遅延を負にして、開いた瞬間から画面全体に散っているようにする。縦も個数で等分してから散らす
+      for(const [p,v] of [["--x",nextX()],["--s",rnd(...L.s).toFixed(1)+"px"],["--o",rnd(...L.o).toFixed(2)],
+        ["--t",t.toFixed(1)+"s"],["--d",(-t*(j+Math.random())/L.n).toFixed(1)+"s"],["--dx",rnd(...L.dx).toFixed(0)+"px"],
         ["--a",rnd(0,60).toFixed(0)+"deg"],["--turn",(Math.random()<.5?-360:360)+"deg"],["--r",rnd(18,40).toFixed(0)+"s"]])
         f.style.setProperty(p,v);
       if(L.arm)f.innerHTML=ARMS[k++%ARMS.length];
       if(L.near)f.className="near";
+      // 結晶の回転(snowspin)の周回もここへ上がってくるので、落下のぶんだけを拾う
+      f.addEventListener("animationiteration",e=>{if(e.animationName==="snowfall")f.style.setProperty("--x",nextX())});
       box.appendChild(f);
+     }
     }
     // 予報を見ているあいだ電池を使わない
     if("IntersectionObserver" in window)
