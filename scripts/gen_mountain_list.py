@@ -124,15 +124,6 @@ def build_html():
 </script>
 <!-- このファイルは scripts/gen_mountain_list.py により index.html から自動生成されます。直接編集しないでください
      (直接編集すると次回の再生成で消えます。修正は必ず scripts/gen_mountain_list.py 側に入れること) -->
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-B4FYN1EJ2S"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){{dataLayer.push(arguments);}}
-  gtag('js', new Date());
-
-  gtag('config', 'G-B4FYN1EJ2S');
-</script>
 <style>
 /* ★ 色の値をここに書かないこと。全部 theme.css のトークンを var() で参照する。
    ここに :root{{--night:…}} を書き戻すと theme.css より後に来るため上書きになり、

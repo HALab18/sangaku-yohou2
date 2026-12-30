@@ -102,6 +102,26 @@ def check_auth_ver():
     return errors
 
 
+def check_double_load():
+    """1つのページが同じスクリプトを2回読み込んでいないか。
+
+    2回目は const の再宣言で止まるだけなので画面は普通に出るが、アクセス解析のタグまで
+    重複すると閲覧数が二重に数えられる。docs/find.html で ver 2.47β から起きていた。
+    """
+    errors = []
+    pages = [ROOT / "index.html"] + sorted((ROOT / "docs").glob("*.html"))
+    for page in pages:
+        html = re.sub(r"<!--.*?-->", "", page.read_text(encoding="utf-8"), flags=re.S)
+        srcs = [x.split("?v=")[0] for x in re.findall(r'<script[^>]*\ssrc="([^"]+)"', html)]
+        for x in sorted(set(srcs)):
+            if srcs.count(x) > 1:
+                errors.append("{}: {} を{}回読み込んでいます".format(page.name, x, srcs.count(x)))
+        n = len(re.findall(r"gtag\('config'", html))
+        if n > 1:
+            errors.append("{}: アクセス解析の設定が{}回あります (閲覧数が重複します)".format(page.name, n))
+    return errors
+
+
 def check_japan_bbox():
     """日本域の範囲。/v1/jma は域外でも 400 を返さず値を 200 で返すため、
     ここが片方だけずれると海外の座標に「気象庁モデルの予報」を出してしまう。"""
@@ -252,6 +272,7 @@ def main():
     checks.append(("予報期間 JMA_DAYS の同期", jma_errors))
     checks.append(("不変条件 FIND_DAYS <= JMA_DAYS", check_find_days(jma)))
     checks.append(("認証コード版 (gate.js の AUTH_VER と ?v=)", check_auth_ver()))
+    checks.append(("スクリプトの二重読み込み", check_double_load()))
     checks.append(("日本域の範囲", check_japan_bbox()))
     checks.append(("Service Worker のキャッシュ版", check_sw_cache()))
     checks.append(("しきい値の説明", check_thresholds_in_docs()))

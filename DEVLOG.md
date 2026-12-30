@@ -16,6 +16,8 @@
 - `test_render.js` は認証済みの印を fixture から読んでいたが、`gate.js` から読むようにした
   （fixture の値のままだと、認証コードを変えた日に描画のテストが落ちる）。
 - トップの空と山を一段暗くし、結晶を少し濃くした（「暗いほうが結晶がきれいに見える」という開発者の指摘）。
+- `docs/find.html` が `gate.js`・`logic.js`・`display.js`・解析タグを2回ずつ読んでいたのを直した（生成元 `gen_find.py` の重複。
+  2.47β から。閲覧数が二重に数えられていた可能性がある）。`docs/mountains.html` も解析タグだけ重複していた。`check_consistency.py` が全ページで見る。
 - YAMAP の案内文は `references/moment-v3.md`。A=誰でも見られるお知らせ（コードは書かない）、
   B=閲覧許可制の既存モーメントで差し替える行。
 

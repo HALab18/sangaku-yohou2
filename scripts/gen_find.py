@@ -88,25 +88,6 @@ TEMPLATE = r"""<!doctype html>
 
   gtag('config', 'G-B4FYN1EJ2S');
 </script>
-<!-- このファイルは scripts/gen_find.py により index.html から自動生成されます。直接編集しないでください
-     (直接編集すると次回の再生成で消えます。修正は必ず scripts/gen_find.py 側に入れること) -->
-<script src="../gate.js?v=2027"></script>
-<!-- 登山指数 A/B/C の判定ロジック。index.html と共有する唯一の実装。
-     ?v= は logic.js の PW_LOGIC_VER と同じ値にする(古い版がキャッシュに残ると
-     「画面は新しいのに判定だけ旧版」という気づけない状態になる)。 -->
-<script src="../logic.js?v=235"></script>
-<!-- 天気の文言・注記の時間帯表現。index.html と共有する唯一の実装。
-     ?v= は display.js の PW_DISPLAY_VER と同じ値にする。 -->
-<script src="../display.js?v=246"></script>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-B4FYN1EJ2S"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-B4FYN1EJ2S');
-</script>
 <style>
 /* --muted: 補足文字の共通色(index.html と同じ値)。白 6.2:1 / 表の偶数行 5.5:1 /
    ページ背景 5.7:1 でいずれも WCAG AA(4.5:1) を満たす。
