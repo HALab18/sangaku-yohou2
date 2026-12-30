@@ -59,4 +59,5 @@ https://halab18.github.io/sangaku-yohou2/
 
 ## 添付画像
 
-A のトップ画像: `Introduction image/moment-v3/card-01-release.png`（1620×1620。認証コードは入れていない）
+A のトップ画像: `Introduction image/moment-v3/card-02-photo.jpg`（1620×1620。写真風の3D描画。認証コードは入れていない）
+別案: `card-01-release.png`（イラスト）
