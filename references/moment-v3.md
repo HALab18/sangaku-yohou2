@@ -46,6 +46,8 @@ https://halab18.github.io/sangaku-yohou2/
 
 ## B. 認証コードのページ（閲覧許可制）で差し替える行
 
+全文を書き直した版は `references/moment-code-page.md`。全文を差し替えるなら、下の行は不要。
+
 【認証コード】 xxxxxxx　（2027年版）
 ※正式版 ver 3.01 の公開に合わせて、2026年12月30日に変更しました。以前のコードは使えません。
 
