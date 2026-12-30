@@ -69,7 +69,7 @@ function makeEnv(fixture, record) {
   const ss = makeStorage({});
   // 規約同意と認証を済ませた状態にしておく(ゲートは test_offline.js が別に見ている)
   ls.setItem("sangaku-yohou2-agreed-v1", "1");
-  ls.setItem("peakweather2-auth", fixture.auth_ver);
+  ls.setItem("peakweather2-auth", readAuthVer());  // fixture の値だと、認証コードを変えた日に落ちる
   const captured = {};
   const fetch = async (url) => {
     const sig = signature(String(url));

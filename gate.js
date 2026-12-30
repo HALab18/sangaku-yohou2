@@ -19,9 +19,9 @@ var PW_AGREE_KEY = "sangaku-yohou2-agreed-v1";
  * 生成は scripts/gen_auth_hash.py。正規化(trim+大文字化)・反復回数は両者で一致させること。
  * AUTH_VER を変えると全端末の localStorage の認証済み印が無効になり、再入力が求められる。 */
 var PW_AUTH_KEY  = "peakweather2-auth",
-    PW_AUTH_VER  = "2026b",
-    PW_AUTH_SALT = "e4124b9719e30f22a006610d78b3fe31",
-    PW_AUTH_HASH = "7348823df8e3bca69f7be53af9b9fc69e4f8bec7bcf60563d5573149d125e92a",
+    PW_AUTH_VER  = "2027",
+    PW_AUTH_SALT = "60d1a5f4fffdfa1c56f84e56899e0f10",
+    PW_AUTH_HASH = "3d174829691fe5126915fe42f5107801ebe0bc94de42e8cc1df2232c826ee19d",
     PW_AUTH_ITER = 300000;
 
 /* ---- ストレージアクセスの唯一の入口 ----

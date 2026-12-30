@@ -26,7 +26,7 @@
      ?v= は gate.js の PW_AUTH_VER と同じ値にする。付けないと、認証コードを年次更新した際に
      古い gate.js がキャッシュに残った端末で「新コードを入れたのに弾かれる」事故になる。
      更新時は index.html / docs/find.html(gen_find.py) / docs/point.html の3ファイルを同時に。 -->
-<script src="gate.js?v=2026b"></script>
+<script src="gate.js?v=2027"></script>
 <!-- 登山指数 A/B/C の判定ロジック。docs/find.html と共有する唯一の実装。
      ?v= は logic.js の PW_LOGIC_VER と同じ値にする(古い版がキャッシュに残ると
      「画面は新しいのに判定だけ旧版」という気づけない状態になる)。 -->
@@ -777,7 +777,7 @@ footer a{color:var(--link);display:inline-block;padding:6px 10px}
 <footer>
 <div class="pw-theme" id="themeui"></div>
 
-<p>PeakWeather Ver.2.59β ・ <a href="docs/history.html">改訂履歴</a></p>
+<p>PeakWeather Ver.3.01 ・ <a href="docs/history.html">改訂履歴</a></p>
 <p>© 2026 HALab18</p>
 </footer>
 

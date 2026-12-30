@@ -9,14 +9,14 @@
  * ★ CACHE の版はリリースごとに上げる。上げないと activate の掃除が走らず、
  *   前版のシェルがキャッシュに残り続ける(ネットワーク優先なので実害は出にくいが、
  *   完全オフラインで開いたときだけ古い画面が出るという再現困難な状態になる)。 */
-const CACHE = "pw-shell-2.59";
+const CACHE = "pw-shell-3.01";
 
 /* 初回インストール時に先読みするシェル一式。ここに載っているものだけが
  * 「一度も開いたことがなくてもオフラインで出る」。docs/ 配下を入れていないのは、
  * 全部載せると初回アクセスの通信量が数百KB増えるため(下の runtime キャッシュにより、
  * その端末で一度開いた docs ページはオフラインでも開ける)。
  *
- * gate.js は index.html からは `gate.js?v=2026b` として読まれるが、ここでは
+ * gate.js は index.html からは `gate.js?v=2027` として読まれるが、ここでは
  * クエリ無しで入れておき、照合側で ignoreSearch:true にして拾う。認証コードの
  * 年次更新で ?v= が変わってもオフライン時に前回の gate.js に当たるようにするため。 */
 const SHELL = ["./", "index.html", "theme.css", "theme.js", "gate.js", "places.js", "logic.js", "display.js", "manifest.json",

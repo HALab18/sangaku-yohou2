@@ -71,7 +71,7 @@ TEMPLATE = r"""<!doctype html>
 <script src="../theme.js?v=249"></script>
 <!-- このファイルは scripts/gen_find.py により index.html から自動生成されます。直接編集しないでください
      (直接編集すると次回の再生成で消えます。修正は必ず scripts/gen_find.py 側に入れること) -->
-<script src="../gate.js?v=2026b"></script>
+<script src="../gate.js?v=2027"></script>
 <!-- 登山指数 A/B/C の判定ロジック。index.html と共有する唯一の実装。
      ?v= は logic.js の PW_LOGIC_VER と同じ値にする(古い版がキャッシュに残ると
      「画面は新しいのに判定だけ旧版」という気づけない状態になる)。 -->
@@ -90,7 +90,7 @@ TEMPLATE = r"""<!doctype html>
 </script>
 <!-- このファイルは scripts/gen_find.py により index.html から自動生成されます。直接編集しないでください
      (直接編集すると次回の再生成で消えます。修正は必ず scripts/gen_find.py 側に入れること) -->
-<script src="../gate.js?v=2026b"></script>
+<script src="../gate.js?v=2027"></script>
 <!-- 登山指数 A/B/C の判定ロジック。index.html と共有する唯一の実装。
      ?v= は logic.js の PW_LOGIC_VER と同じ値にする(古い版がキャッシュに残ると
      「画面は新しいのに判定だけ旧版」という気づけない状態になる)。 -->
