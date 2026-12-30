@@ -157,6 +157,11 @@ def check_generated():
             errors.append(
                 f"{path.relative_to(ROOT).as_posix()} が {Path(mod.__file__).name} の出力と一致しません"
                 f" (生成元を直して python scripts/{Path(mod.__file__).name} を実行してください)")
+    # トップの山の絵は index.html の中の一部分だけが生成物
+    hero = subprocess.run([sys.executable, str(ROOT / "scripts" / "gen_hero.py"), "--check"],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", env=SUBENV)
+    if hero.returncode:
+        errors.append((hero.stdout + hero.stderr).strip())
     return errors
 
 

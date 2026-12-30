@@ -35,6 +35,7 @@ python scripts/mountain_weather.py --name 富士山   # 動作確認(依存ゼ�
 | `references/mountains.csv` | 内蔵山岳DB（**BOM付きUTF-8・CRLF**）。列: name,yomi,pref,lat,lon,elev |
 | `references/criteria.md` | 登山指数A/B/Cの判定基準（閾値の根拠） |
 | `docs/` | GitHub Pages公開物。`mountains.html`(対応山リスト・自動生成)・`how-it-works*.html`・`terms.html` |
+| `scripts/gen_hero.py` | トップ画面の山の絵(SVG)を作り、index.html の `hero-art` の目印の間に書き込む。目印の間は生成物なので直接いじらない。`--check` で一致だけ見る（`check_mountains.py` の `[4/8]` が呼ぶ） |
 | `icons/` `manifest.json` | PWAアイコンとマニフェスト |
 | `skill/SKILL.md` | Claude Code スキル定義（「◯◯岳の予報を調べて」で自動実行） |
 | `skill/auth-renew/SKILL.md` | 認証コード更新スキル（「認証コードを更新して」で年次ローテーションを自動実行） |
