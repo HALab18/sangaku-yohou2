@@ -111,7 +111,16 @@ main:focus-visible,#out:focus-visible{outline:2px solid var(--link);outline-offs
 /* 結晶(svg)は落ちながらゆっくり回る。中身が空の i は上の丸い粒になる */
 .snow svg{display:block;width:var(--s);height:var(--s);color:var(--on-night);overflow:visible;
   animation:snowspin var(--r) linear infinite}
-.snow .near svg{filter:blur(1.6px)}
+/* 手前の大きな結晶は半透明なので、そのままだと奥のくっきりした結晶が透けて「奥の雪が手前を通る」ように見える。
+   結晶の背面に丸いぼかしを敷き、後ろを通る雪をにじませて消す。濃さ(--o)を i ではなく svg に掛けるのは、
+   親に opacity があると backdrop-filter がその外側(=奥の雪)を拾えなくなるため */
+.snow .near{opacity:1}
+.snow .near svg{opacity:var(--o);filter:blur(1.6px)}
+.snow .near::before{content:"";position:absolute;top:calc(var(--s)*-.1);left:calc(var(--s)*-.1);
+  width:calc(var(--s)*1.2);height:calc(var(--s)*1.2);border-radius:50%;
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);
+  -webkit-mask-image:radial-gradient(closest-side,currentColor 72%,transparent);
+  mask-image:radial-gradient(closest-side,currentColor 72%,transparent)}
 @keyframes snowfall{from{transform:translate(0,calc(-1.3*var(--s)))}to{transform:translate(var(--dx),100%)}}
 @keyframes snowspin{from{transform:rotate(var(--a))}to{transform:rotate(calc(var(--a) + var(--turn)))}}
 .snow.off i,.snow.off svg{animation-play-state:paused}
@@ -777,7 +786,7 @@ footer a{color:var(--link);display:inline-block;padding:6px 10px}
 <footer>
 <div class="pw-theme" id="themeui"></div>
 
-<p>PeakWeather Ver.3.01 ・ <a href="docs/history.html">改訂履歴</a></p>
+<p>PeakWeather Ver.3.02 ・ <a href="docs/history.html">改訂履歴</a></p>
 <p>© 2026 HALab18</p>
 </footer>
 
@@ -2876,15 +2885,17 @@ const snowSeason=d=>[12,1,2].includes(d.getMonth()+1);
     ].map(p=>`<svg viewBox="-12 -12 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">`
       +[0,60,120,180,240,300].map(a=>`<path d="${p}" transform="rotate(${a})"/>`).join("")+`</svg>`);
     // 遠近感は3層で出す。近いほど 大きく・速く・横にも流れる。この3つの向きを揃えないと奥行きに見えない。
-    // 奥の層から順に入れる(後に入れたものが手前に重なる)。値は [最小,最大]
+    // 奥の層から順に入れる(後に入れたものが手前に重なる)。層の中も小さい順に入れ、大きいほど速くする
+    // (大きさと順番が無関係だと、小さい雪が大きい雪の前を通る)。s と t は [奥側,手前側]、o と dx は [最小,最大]。
+    // m は開いた瞬間の縦位置をばらす歩幅。n と互いに素にする(素でないと同じ高さに重なる)
     const LAYERS=[
-      {n:24,s:[1.5,3],  o:[.3,.55], t:[24,36],dx:[-12,12]},             // 奥: 丸い粒
-      {n:12,s:[10,17],  o:[.6,.9],  t:[14,20],dx:[-25,25],arm:1},       // 中: 結晶
-      {n:4, s:[27,40],  o:[.38,.52],t:[8,11], dx:[-40,40],arm:1,near:1} // 手前: ピントの外れた大きな結晶
+      {n:24,s:[1.5,3],  o:[.3,.55], t:[36,24],dx:[-12,12],m:7},             // 奥: 丸い粒
+      {n:12,s:[10,17],  o:[.6,.9],  t:[20,14],dx:[-25,25],arm:1,m:5},       // 中: 結晶
+      {n:4, s:[27,40],  o:[.46,.58],t:[11,8], dx:[-40,40],arm:1,m:3,near:1} // 手前: ピントの外れた大きな結晶
     ];
     // 結晶の形は順に割り当てる(乱数だと出ない形ができる)。始まりだけ乱数にして、手前の大きな結晶が
     // いつも同じ形にならないようにする。結晶の総数(中+手前)は形の数より減らさないこと。
-    let k=Math.floor(Math.random()*ARMS.length);   // 大きさ・速さ・向きは乱数
+    let k=Math.floor(Math.random()*ARMS.length);   // 向きと流れ方は乱数
     for(const L of LAYERS){
      // 横位置は乱数にしない。手前は4個しかないので、乱数だと片側に固まる日が普通に出る。
      // 黄金比ずつ進めると、どこから何個取っても幅全体に散る。1個落ちきるたびに次の位置へ移す
@@ -2892,10 +2903,11 @@ const snowSeason=d=>[12,1,2].includes(d.getMonth()+1);
      let u=Math.random();
      const nextX=()=>((u=(u+.618034)%1)*100).toFixed(1)+"%";
      for(let j=0;j<L.n;j++){
-      const f=document.createElement("i"),t=rnd(...L.t);
+      const f=document.createElement("i"),near=(j+Math.random())/L.n,   // 層の中での近さ 0(奥)〜1(手前)
+        mix=([a,b])=>a+near*(b-a),t=mix(L.t);
       // 遅延を負にして、開いた瞬間から画面全体に散っているようにする。縦も個数で等分してから散らす
-      for(const [p,v] of [["--x",nextX()],["--s",rnd(...L.s).toFixed(1)+"px"],["--o",rnd(...L.o).toFixed(2)],
-        ["--t",t.toFixed(1)+"s"],["--d",(-t*(j+Math.random())/L.n).toFixed(1)+"s"],["--dx",rnd(...L.dx).toFixed(0)+"px"],
+      for(const [p,v] of [["--x",nextX()],["--s",mix(L.s).toFixed(1)+"px"],["--o",rnd(...L.o).toFixed(2)],
+        ["--t",t.toFixed(1)+"s"],["--d",(-t*(j*L.m%L.n+Math.random())/L.n).toFixed(1)+"s"],["--dx",rnd(...L.dx).toFixed(0)+"px"],
         ["--a",rnd(0,60).toFixed(0)+"deg"],["--turn",(Math.random()<.5?-360:360)+"deg"],["--r",rnd(18,40).toFixed(0)+"s"]])
         f.style.setProperty(p,v);
       if(L.arm)f.innerHTML=ARMS[k++%ARMS.length];
